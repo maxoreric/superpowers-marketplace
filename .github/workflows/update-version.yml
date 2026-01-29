@@ -1,0 +1,70 @@
+name: Update Marketplace Version
+
+# This workflow automatically updates the marketplace.json version
+# when the superpowers plugin is updated
+
+on:
+  workflow_dispatch:
+    inputs:
+      plugin_version:
+        description: 'New plugin version (e.g., 4.1.2)'
+        required: true
+        type: string
+
+jobs:
+  update-version:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout marketplace repo
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update marketplace.json
+        run: |
+          VERSION="${{ github.event.inputs.plugin_version }}"
+
+          # Update plugin version in marketplace.json
+          jq --arg version "$VERSION" \
+            '.plugins[] | select(.name == "superpowers") | .version = $version' \
+            .claude-plugin/marketplace.json > tmp.json
+
+          mv tmp.json .claude-plugin/marketplace.json
+
+          # Bump marketplace metadata version (patch increment)
+          CURRENT_VERSION=$(jq -r '.metadata.version' .claude-plugin/marketplace.json)
+          # Simple increment - you might want more sophisticated versioning
+          NEW_VERSION=$(echo $CURRENT_VERSION | awk -F. '{$NF = $NF + 1;} 1' | sed 's/ /./g')
+
+          jq --arg version "$NEW_VERSION" \
+            '.metadata.version = $version' \
+            .claude-plugin/marketplace.json > tmp.json
+
+          mv tmp.json .claude-plugin/marketplace.json
+
+      - name: Commit changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add .claude-plugin/marketplace.json
+          git commit -m "Update superpowers plugin to version ${{ github.event.inputs.plugin_version }}"
+          git push
+
+      - name: Create release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v${{ github.event.inputs.plugin_version }}
+          release_name: Release v${{ github.event.inputs.plugin_version }}
+          body: |
+            Updated superpowers plugin to version ${{ github.event.inputs.plugin_version }}
+
+            Users can update with:
+            ```bash
+            /plugin marketplace update maxoreric-marketplace
+            /plugin update superpowers@maxoreric-marketplace
+            ```
+          draft: false
+          prerelease: false

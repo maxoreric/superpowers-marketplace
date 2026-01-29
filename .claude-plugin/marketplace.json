@@ -1,0 +1,23 @@
+{
+  "name": "maxoreric-marketplace",
+  "owner": {
+    "name": "Max Or Eric",
+    "email": "contact@maxoreric.dev"
+  },
+  "metadata": {
+    "description": "Custom superpowers fork with modifications",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "maxoreric-superpowers",
+      "source": {
+        "source": "github",
+        "repo": "maxoreric/superpowers"
+      },
+      "description": "Custom fork of superpowers with additional features and modifications",
+      "version": "4.1.1",
+      "strict": true
+    }
+  ]
+}
